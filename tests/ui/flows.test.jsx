@@ -63,31 +63,38 @@ describe('dashboard acceptance', () => {
     backendApi.home.mockResolvedValue(home);
     backendApi.groups.list.mockResolvedValue([]);
   });
-  it('shows the real count, opens review and reloads the summary on return', async () => {
-    backendApi.home.mockResolvedValueOnce(home).mockResolvedValue({ ...home, due_count: 3 });
-    backendApi.study.dueCards.mockResolvedValue([]);
+  it('opens a deck review from the card and reloads home on return', async () => {
+    const studyingDeck = { ...publishedDeck, is_studying: true };
+    backendApi.home.mockResolvedValue({ ...home, decks: [studyingDeck] });
+    backendApi.study.dueCardsByDeck.mockResolvedValue([]);
     openDashboard();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('خانه');
-    await screen.findByText('۴۲');
-    await userEvent.click(screen.getByRole('link', { name: 'مرور امروز' }));
-    expect(screen.getByTestId('location').textContent).toBe('/study');
+    await screen.findByRole('heading', { name: studyingDeck.title });
+    await userEvent.click(screen.getByRole('button', { name: 'مرور' }));
+    expect(screen.getByTestId('location').textContent).toBe('/study/ABC');
     await screen.findByText('کارتی برای مرور باقی نمانده');
     await userEvent.click(screen.getByRole('link', { name: 'بازگشت' }));
-    expect((await screen.findByRole('region', { name: 'وقت مرور کارت‌هاست' })).textContent).toContain('امروز ۳ کارت');
+    await screen.findByRole('heading', { name: studyingDeck.title });
     expect(backendApi.home).toHaveBeenCalledTimes(2);
   });
-  it('opens practice successfully with no disabled review action at zero due', async () => {
+  it('opens practice from the header link with no disabled review action', async () => {
     backendApi.home.mockResolvedValue({ ...home, due_count: 0, new_remaining: 0 });
     backendApi.decks.list.mockResolvedValue([{ ...publishedDeck, is_following: true }]);
     backendApi.decks.reading.mockResolvedValue([{ id: 1, position: 0, front: 'پرسش تمرینی', back: 'پاسخ تمرینی' }]);
     openDashboard();
-    const hero = await screen.findByRole('region', { name: 'مرور امروز کامل شد' });
-    expect(within(hero).queryByRole('link', { name: 'مرور امروز' })).toBeNull();
-    expect(within(hero).queryByRole('button')).toBeNull();
-    await userEvent.click(within(hero).getByRole('link', { name: 'مرور آزاد' }));
+    const practice = await screen.findByRole('link', { name: 'مرور آزاد' });
+    expect(practice.getAttribute('href')).toBe('/study?mode=practice');
+    await userEvent.click(practice);
     expect(screen.getByTestId('location').textContent).toBe('/study?mode=practice');
     await screen.findByText('پرسش تمرینی');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('removes the review hero and exposes practice in the header', async () => {
+    openDashboard();
+    await screen.findByText(/هنوز دسته‌ای نداری/);
+    expect(screen.queryByRole('region', { name: /مرور امروز/ })).toBeNull();
+    expect(screen.queryByText('وقت مرور کارت‌هاست')).toBeNull();
+    expect(screen.getByRole('link', { name: 'مرور آزاد' })).toBeTruthy();
   });
   it('shows the empty deck links, the create FAB and the onboarding pointer', async () => {
     openDashboard();
@@ -133,7 +140,7 @@ describe('dashboard acceptance', () => {
     const alert = await within(tasks).findByRole('alert');
     expect(alert.textContent).toContain('دریافت اطلاعات انجام نشد');
     expect(screen.getByRole('heading', { name: publishedDeck.title })).toBeTruthy();
-    expect(screen.getByText('۴۲')).toBeTruthy();
+    expect(screen.queryByText('۴۲')).toBeNull();
     expect(backendApi.groups.day).not.toHaveBeenCalled();
     await userEvent.click(within(tasks).getByRole('button', { name: 'تلاش دوباره' }));
     await waitFor(() => expect(within(tasks).queryByRole('alert')).toBeNull());
@@ -301,7 +308,8 @@ describe('publication and lists', () => {
     backendApi.home.mockResolvedValue({ due_count: 42, review_count: 3, recall_count: 2, new_remaining: 7, decks: [], assignments: [], today: [], links: {} });
     backendApi.groups.list.mockResolvedValue([]);
     mount(<DashboardHome />);
-    await screen.findByText('۴۲');
+    await screen.findByText(/هنوز دسته‌ای نداری/);
+    expect(screen.queryByText('۴۲')).toBeNull();
     expect(screen.queryByRole('link', { name: 'همهٔ دسته‌ها' })).toBe(null);
     expect(backendApi.decks.list).not.toHaveBeenCalled();
   });

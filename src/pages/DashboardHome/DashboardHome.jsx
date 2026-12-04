@@ -8,11 +8,10 @@ import Button from '../../components/Button/Button';
 import ButtonLink from '../../components/Button/ButtonLink';
 import DeckCard from '../../components/DeckCard/DeckCard';
 import Skeleton from '../../components/Skeleton/Skeleton';
-import ReviewPanel from '../../components/ReviewPanel/ReviewPanel';
 import TodayScheduleModal from '../../components/Classroom/TodayScheduleModal';
 import styles from './DashboardHome.module.css';
 
-const loadHome = async () => ({ summary: await backendApi.home(), receivedAt: Date.now() });
+const loadHome = async () => ({ summary: await backendApi.home() });
 const loadGroups = () => backendApi.groups.list();
 const onlineSnapshot = () => navigator.onLine;
 const subscribeOnline = (notify) => {
@@ -24,7 +23,6 @@ const subscribeOnline = (notify) => {
   };
 };
 const errorCopy = 'دریافت اطلاعات انجام نشد. دوباره تلاش کنید.';
-const staleAfter = 5 * 60 * 1000;
 
 export default function DashboardHome() {
   const location = useLocation();
@@ -33,15 +31,8 @@ export default function DashboardHome() {
   const groupsRemote = useRemote(loadGroups);
   const online = useSyncExternalStore(subscribeOnline, onlineSnapshot);
   const [refreshingFrom, setRefreshingFrom] = useState(null);
-  const [staleSince, setStaleSince] = useState(null);
   const [showSchedule, setShowSchedule] = useState(false);
   const [pointerSeen, setPointerSeen] = useState(() => localStorage.getItem('kooleh:onboarding:create-fab') === '1');
-  const receivedAt = data?.receivedAt;
-  useEffect(() => {
-    if (!receivedAt) return;
-    const timer = setTimeout(() => setStaleSince(receivedAt), Math.max(0, staleAfter - (Date.now() - receivedAt)));
-    return () => clearTimeout(timer);
-  }, [receivedAt]);
   const refreshHome = () => { setRefreshingFrom(data); refresh(); };
   useEffect(() => {
     const changed = () => { setRefreshingFrom(data); refresh(); };
@@ -68,7 +59,7 @@ export default function DashboardHome() {
       <p role="status" className={styles.visuallyHidden}>در حال دریافت اطلاعات خانه…</p>
       <div className={styles.dashboardGrid}>
         <div className={styles.mainColumn}>
-          {['مرور امروز'].map((title) => <section key={title} aria-busy="true" className={styles.panel}><h2>{title}</h2><Skeleton /></section>)}
+          <section aria-busy="true" aria-label="دسته‌ها" className={styles.panel}><h2>دسته‌ها</h2><Skeleton /><Skeleton /></section>
         </div>
         <aside className={styles.sidebar}>
           <section aria-busy="true" className={styles.panel}><h2>کارهای پیش رو</h2><Skeleton /></section>
@@ -83,7 +74,6 @@ export default function DashboardHome() {
               <div className={styles.inlineActions}><ButtonLink to="/groups">پیوستن به کلاس</ButtonLink><ButtonLink to="/decks?visibility=public">انتخاب از دسته‌ها</ButtonLink></div>
             </div> : <div className={styles.deckGrid}>{home.decks.map((deck) => <DeckCard key={deck.code} variant="dashboard" deck={deck} group={groups.find((item) => String(item.id) === String(deck.group))} onChange={refreshHome} />)}</div>}
           </section>
-          <ReviewPanel summary={home} error={error && online ? errorCopy : null} staleAt={error || !online || receivedAt === staleSince ? receivedAt : null} onRetry={refreshHome} />
         </div>
         <aside className={styles.sidebar}>
           <UpcomingAssignments assignments={home.assignments || []} groups={groups} remote={groupsRemote} onOpenSchedule={() => setShowSchedule(true)} />

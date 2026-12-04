@@ -69,13 +69,34 @@
   outline: 3px solid var(--duo-blue);
   outline-offset: -4px;
 }
+.header .review {
+  align-self: center;
+  flex-shrink: 0;
+  gap: 6px;
+  margin: 0 12px;
+  white-space: nowrap;
+}
+.header .review svg {
+  flex-shrink: 0;
+}
+.header .review:focus-visible {
+  outline: 3px solid var(--duo-blue);
+  outline-offset: 3px;
+}
 @media (max-width: 900px) {
   .header { height: 56px; }
   .title { padding-inline: 16px; font-size: 1rem; }
 }
 @media (max-width: 540px) {
   .title { padding-inline: 12px; font-size: 0.85rem; }
-  .search { flex-basis: 50%; min-width: 0; }
+  .search { flex: 1 1 auto; min-width: 0; }
   .search input { padding-inline-start: 8px; font-size: 0.7rem; }
   .search select { width: 60px; font-size: 0.65rem; }
+  .header .review {
+    margin-inline: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
+  }
+  .reviewLabel { display: none; }
 }
